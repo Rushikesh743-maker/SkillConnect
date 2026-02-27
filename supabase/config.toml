@@ -1,0 +1,4 @@
+project_id = "vxoyqozkcqwynnvvrsmg"
+
+[functions.ai-hub]
+verify_jwt = false
