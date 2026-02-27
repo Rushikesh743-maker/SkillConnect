@@ -33,7 +33,26 @@ export const ConceptExplainer = () => {
           Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
         },
         body: JSON.stringify({
-          messages: [{ role: "user", content: `Explain this topic in detail: ${trimmed}` }],
+         messages: [{
+  role: "user",
+  content: `
+Explain the topic "${trimmed}" in a very detailed and structured way.
+
+Follow this structure strictly:
+
+1. Introduction (Simple explanation in easy words)
+2. Core Concept (In-depth technical explanation)
+3. How It Works (Step-by-step breakdown if applicable)
+4. Real-world Example
+5. Advantages and Disadvantages (if applicable)
+6. Code Example (if topic is programming-related)
+7. Common Mistakes or Misconceptions
+8. Conclusion (Short summary)
+
+Make the explanation beginner-friendly but also technically deep.
+Use headings and proper formatting.
+`
+}],
           type: "explainer",
           stream: true,
         }),
