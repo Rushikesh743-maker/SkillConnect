@@ -104,71 +104,120 @@ serve(async (req) => {
 
   try {
     const { messages, type = "chat", stream = true } = await req.json();
-    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
-    if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY is not configured");
+   const systemPrompt = SYSTEM_PROMPTS[type] || SYSTEM_PROMPTS.chat;
 
-    const systemPrompt = SYSTEM_PROMPTS[type] || SYSTEM_PROMPTS.chat;
+// 🔐 Gemini key
+const GEMINI_API_KEY = Deno.env.get("GEMINI_API_KEY");
+if (!GEMINI_API_KEY) throw new Error("GEMINI_API_KEY is not configured");
 
-    const body: Record<string, unknown> = {
-      model: "google/gemini-3-flash-preview",
-      messages: [
-        { role: "system", content: systemPrompt },
-        ...messages,
-      ],
-      stream,
-    };
+// Build a single prompt (keeps your current behavior)
+const userText = messages.map((m: any) => m.content).join("\n");
+const prompt = `${systemPrompt}\n\n${userText}`;
 
-    // For structured responses, disable streaming
-    if (["resume", "planner", "comparison"].includes(type)) {
-      body.stream = false;
+// Decide streaming vs non-streaming
+const isStructured = ["resume", "planner", "comparison"].includes(type);
+
+// 🔄 NON-STREAM (for structured JSON responses)
+if (isStructured) {
+  const resp = await fetch(
+    `https://generativelanguage.googleapis.com/v1/models/gemini-1.5-flash:generateContent?key=${GEMINI_API_KEY}`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [{ role: "user", parts: [{ text: prompt }] }],
+      }),
     }
+  );
 
-    const response = await fetch(
-      "https://ai.gateway.lovable.dev/v1/chat/completions",
-      {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${LOVABLE_API_KEY}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(body),
-      }
+  if (!resp.ok) {
+    const text = await resp.text();
+    console.error("Gemini error:", resp.status, text);
+    return new Response(
+      JSON.stringify({ error: "AI service temporarily unavailable." }),
+      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
+  }
 
-    if (!response.ok) {
-      if (response.status === 429) {
-        return new Response(
-          JSON.stringify({ error: "Rate limit exceeded. Please try again in a moment." }),
-          { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-        );
+  const data = await resp.json();
+  const content =
+    data.candidates?.[0]?.content?.parts?.[0]?.text || "";
+
+  return new Response(JSON.stringify({ content }), {
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+}
+
+// 🔄 STREAM (for chat / explainer)
+const geminiResp = await fetch(
+  `https://generativelanguage.googleapis.com/v1/models/gemini-1.5-flash:streamGenerateContent?key=${GEMINI_API_KEY}`,
+  {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      contents: [{ role: "user", parts: [{ text: prompt }] }],
+    }),
+  }
+);
+
+if (!geminiResp.ok || !geminiResp.body) {
+  const text = await geminiResp.text();
+  console.error("Gemini stream error:", text);
+  return new Response(
+    JSON.stringify({ error: "AI service temporarily unavailable." }),
+    { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+  );
+}
+
+// Convert Gemini stream → your existing OpenAI-style stream
+const encoder = new TextEncoder();
+const decoder = new TextDecoder();
+
+const streamOut = new ReadableStream({
+  async start(controller) {
+    const reader = geminiResp.body!.getReader();
+    let buffer = "";
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+
+      buffer += decoder.decode(value, { stream: true });
+
+      // Gemini streaming sends chunks; try to split by newlines
+      let idx: number;
+      while ((idx = buffer.indexOf("\n")) !== -1) {
+        const line = buffer.slice(0, idx).trim();
+        buffer = buffer.slice(idx + 1);
+
+        if (!line) continue;
+
+        try {
+          const parsed = JSON.parse(line);
+          const text =
+            parsed.candidates?.[0]?.content?.parts?.[0]?.text;
+
+          if (text) {
+            const formatted = `data: ${JSON.stringify({
+              choices: [{ delta: { content: text } }],
+            })}\n\n`;
+
+            controller.enqueue(encoder.encode(formatted));
+          }
+        } catch {
+          // ignore partial JSON
+        }
       }
-      if (response.status === 402) {
-        return new Response(
-          JSON.stringify({ error: "AI credits exhausted. Please add credits in Settings → Workspace → Usage." }),
-          { status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-        );
-      }
-      const text = await response.text();
-      console.error("AI gateway error:", response.status, text);
-      return new Response(
-        JSON.stringify({ error: "AI service temporarily unavailable." }),
-        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
     }
 
-    // For streaming responses (chat, explainer)
-    if (stream && !["resume", "planner", "comparison"].includes(type)) {
-      return new Response(response.body, {
-        headers: { ...corsHeaders, "Content-Type": "text/event-stream" },
-      });
-    }
+    controller.enqueue(encoder.encode("data: [DONE]\n\n"));
+    controller.close();
+  },
+});
 
-    // For structured JSON responses
-    const data = await response.json();
-    const content = data.choices?.[0]?.message?.content || "";
-    return new Response(JSON.stringify({ content }), {
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+return new Response(streamOut, {
+  headers: { ...corsHeaders, "Content-Type": "text/event-stream" },
+});
   } catch (e) {
     console.error("ai-hub error:", e);
     return new Response(
