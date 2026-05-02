@@ -51,30 +51,33 @@ Follow this structure strictly:
 
 Make it beginner-friendly but technically strong.
 Use proper markdown formatting.
-`;
+      `;
 
-      const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${apiKey}`,
-        },
-        body: JSON.stringify({
-          model: "llama-3.1-70b-versatile",
-          messages: [
-            {
-              role: "system",
-              content:
-                "You are a strict educational assistant. Always follow format instructions.",
-            },
-            {
-              role: "user",
-              content: prompt,
-            },
-          ],
-          temperature: 0.3,
-        }),
-      });
+      const res = await fetch(
+        "https://api.groq.com/openai/v1/chat/completions",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${apiKey}`,
+          },
+          body: JSON.stringify({
+            model: "llama-3.3-70b-versatile",
+            messages: [
+              {
+                role: "system",
+                content:
+                  "You are a strict educational assistant. Always follow formatting instructions exactly.",
+              },
+              {
+                role: "user",
+                content: prompt,
+              },
+            ],
+            temperature: 0.3,
+          }),
+        }
+      );
 
       const data = await res.json();
 
@@ -84,7 +87,7 @@ Use proper markdown formatting.
         throw new Error(data?.error?.message || "Groq API failed");
       }
 
-      const text = data?.choices?.[0]?.message?.content || "";
+      const text = data?.choices?.[0]?.message?.content;
 
       if (!text) {
         throw new Error("Empty response from AI");
@@ -95,9 +98,11 @@ Use proper markdown formatting.
       console.error("Explainer error:", e);
       toast({
         title: "AI Error",
-        description: e instanceof Error ? e.message : "Failed to explain concept",
+        description:
+          e instanceof Error ? e.message : "Failed to explain concept",
         variant: "destructive",
       });
+
       setResult("⚠️ Failed to generate explanation. Try again.");
     } finally {
       setIsLoading(false);
