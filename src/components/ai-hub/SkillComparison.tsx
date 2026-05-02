@@ -3,10 +3,14 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { GitCompare, TrendingUp, Clock, DollarSign, Loader2, ThumbsUp, ThumbsDown } from "lucide-react";
+import {
+  GitCompare,
+  TrendingUp,
+  Clock,
+  DollarSign,
+  Loader2,
+} from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-
-const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/ai-hub`;
 
 interface SkillAnalysis {
   difficulty: number;
@@ -39,55 +43,63 @@ export const SkillComparison = () => {
     setComparison(null);
 
     try {
-      const resp = await fetch(CHAT_URL, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
-        },
-        body: JSON.stringify({
-          type: "comparison",
-          messages: [
-            {
-              role: "user",
-              content: `
-Compare these two skills in deep structured JSON format:
+      const apiKey = import.meta.env.VITE_GROQ_API_KEY;
+      if (!apiKey) throw new Error("Missing GROQ API Key");
 
-Skill 1: ${skill1.trim()}
-Skill 2: ${skill2.trim()}
+      const prompt = `
+Compare these two skills:
 
-Return ONLY valid JSON with this structure:
+Skill 1: ${skill1}
+Skill 2: ${skill2}
+
+Return ONLY valid JSON:
+
 {
   "skill1": {
-    "difficulty": 0-100,
-    "jobDemand": 0-100,
+    "difficulty": number,
+    "jobDemand": number,
     "learningTime": "string",
     "avgSalary": "string",
     "description": "string",
-    "pros": ["..."],
-    "cons": ["..."]
+    "pros": [],
+    "cons": []
   },
-  "skill2": { ...same structure... },
+  "skill2": { same structure },
   "recommendation": "string",
   "synergy": "string"
 }
-              `,
+`;
+
+      const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${apiKey}`,
+        },
+        body: JSON.stringify({
+          model: "llama-3.3-70b-versatile", // ✅ FIXED MODEL
+          messages: [
+            {
+              role: "system",
+              content: "Return ONLY valid JSON. No explanation.",
             },
+            { role: "user", content: prompt },
           ],
+          temperature: 0.3,
         }),
       });
 
-      const data = await resp.json();
+      const data = await res.json();
+      console.log("GROQ RESPONSE:", data);
 
-      if (!resp.ok) {
-        throw new Error(data?.error || "AI request failed");
+      if (!res.ok) {
+        throw new Error(data?.error?.message || "Groq API failed");
       }
 
-      const content = data?.content || data?.message || "";
+      const content = data?.choices?.[0]?.message?.content || "";
 
-      // safer JSON extraction
       const jsonMatch = content.match(/\{[\s\S]*\}/);
-      if (!jsonMatch) throw new Error("Invalid AI response format");
+      if (!jsonMatch) throw new Error("Invalid response format");
 
       const parsed: ComparisonData = JSON.parse(jsonMatch[0]);
       setComparison(parsed);
@@ -148,7 +160,7 @@ Return ONLY valid JSON with this structure:
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <GitCompare className="h-5 w-5" />
-          AI Skill Comparison Tool
+          AI Skill Comparison Tool (Groq)
         </CardTitle>
       </CardHeader>
 
@@ -157,13 +169,13 @@ Return ONLY valid JSON with this structure:
           <Input
             value={skill1}
             onChange={(e) => setSkill1(e.target.value)}
-            placeholder="First skill (e.g., Python)"
+            placeholder="First skill"
             disabled={isLoading}
           />
           <Input
             value={skill2}
             onChange={(e) => setSkill2(e.target.value)}
-            placeholder="Second skill (e.g., Java)"
+            placeholder="Second skill"
             disabled={isLoading}
           />
         </div>
@@ -171,7 +183,7 @@ Return ONLY valid JSON with this structure:
         <Button
           onClick={compareSkills}
           className="w-full"
-          disabled={isLoading || !skill1.trim() || !skill2.trim()}
+          disabled={isLoading}
         >
           {isLoading ? (
             <>
@@ -188,25 +200,51 @@ Return ONLY valid JSON with this structure:
 
         {comparison && (
           <div className="space-y-6">
-            {/* Metrics */}
-            <div className="space-y-6 border rounded-lg p-6">
-              <ComparisonMetric icon={TrendingUp} label="Difficulty" value1={comparison.skill1.difficulty} value2={comparison.skill2.difficulty} isProgress />
-              <ComparisonMetric icon={TrendingUp} label="Job Demand" value1={comparison.skill1.jobDemand} value2={comparison.skill2.jobDemand} isProgress />
-              <ComparisonMetric icon={Clock} label="Learning Time" value1={comparison.skill1.learningTime} value2={comparison.skill2.learningTime} />
-              <ComparisonMetric icon={DollarSign} label="Salary" value1={comparison.skill1.avgSalary} value2={comparison.skill2.avgSalary} />
+            <div className="border rounded-lg p-6 space-y-6">
+              <ComparisonMetric
+                icon={TrendingUp}
+                label="Difficulty"
+                value1={comparison.skill1.difficulty}
+                value2={comparison.skill2.difficulty}
+                isProgress
+              />
+
+              <ComparisonMetric
+                icon={TrendingUp}
+                label="Job Demand"
+                value1={comparison.skill1.jobDemand}
+                value2={comparison.skill2.jobDemand}
+                isProgress
+              />
+
+              <ComparisonMetric
+                icon={Clock}
+                label="Learning Time"
+                value1={comparison.skill1.learningTime}
+                value2={comparison.skill2.learningTime}
+              />
+
+              <ComparisonMetric
+                icon={DollarSign}
+                label="Salary"
+                value1={comparison.skill1.avgSalary}
+                value2={comparison.skill2.avgSalary}
+              />
             </div>
 
-            {/* Recommendation */}
             <div className="bg-muted/50 p-4 rounded-lg">
               <h4 className="font-semibold mb-2">Recommendation</h4>
-              <p className="text-sm text-muted-foreground">{comparison.recommendation}</p>
+              <p className="text-sm text-muted-foreground">
+                {comparison.recommendation}
+              </p>
             </div>
 
-            {/* Synergy */}
             {comparison.synergy && (
               <div className="bg-primary/5 p-4 rounded-lg border border-primary/20">
                 <h4 className="font-semibold mb-2">Synergy</h4>
-                <p className="text-sm text-muted-foreground">{comparison.synergy}</p>
+                <p className="text-sm text-muted-foreground">
+                  {comparison.synergy}
+                </p>
               </div>
             )}
           </div>
