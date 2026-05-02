@@ -621,7 +621,7 @@ const SkillHub = () => {
         <Card className="p-8 mb-12 bg-gradient-to-br from-secondary/10 to-primary/10 border-secondary/20">
           <div className="flex items-center gap-2 mb-6">
             <Sparkles className="w-6 h-6 text-secondary" />
-            <h2 className="text-2xl font-bold">🔥 Trending Skills 2025</h2>
+            <h2 className="text-2xl font-bold">🔥 Trending Skills 2026</h2>
           </div>
           <div className="grid md:grid-cols-3 gap-4">
             {trendingSkills.map((skill, index) => (
