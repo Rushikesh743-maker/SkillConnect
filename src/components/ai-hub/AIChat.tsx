@@ -37,67 +37,74 @@ export const AIChat = () => {
   }, [messages, scrollToBottom]);
 
   const handleSend = async () => {
-    const trimmed = input.trim();
-    if (!trimmed || isLoading) return;
+  const trimmed = input.trim();
+  if (!trimmed || isLoading) return;
 
-    const userMessage: Message = { role: "user", content: trimmed };
-    setMessages((prev) => [...prev, userMessage]);
-    setInput("");
-    setIsLoading(true);
+  const userMessage = { role: "user", content: trimmed };
+  setMessages((prev) => [...prev, userMessage]);
+  setInput("");
+  setIsLoading(true);
 
-    try {
-      const resp = await fetch(
-        `https://generativelanguage.googleapis.com/v1/models/gemini-2.0-flash:generateContent?key=${import.meta.env.VITE_GEMINI_API_KEY}`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            contents: [
-              {
-                role: "user",
-                parts: [{ text: trimmed }],
-              },
-            ],
-          }),
-        }
-      );
+  try {
+    const apiKey = import.meta.env.VITE_GEMINI_API_KEY;
 
-      if (!resp.ok) {
-        throw new Error("Gemini API error");
-      }
+    console.log("API KEY CHECK:", apiKey);
 
-      const data = await resp.json();
-
-      const text =
-        data.candidates?.[0]?.content?.parts?.[0]?.text ||
-        "Sorry, I couldn't generate a response.";
-
-      setMessages((prev) => [
-        ...prev,
-        { role: "assistant", content: text },
-      ]);
-    } catch (e) {
-      console.error("Chat error:", e);
-
-      toast({
-        title: "AI Error",
-        description: "Failed to get response",
-        variant: "destructive",
-      });
-
-      setMessages((prev) => [
-        ...prev,
-        {
-          role: "assistant",
-          content: "⚠️ Sorry, something went wrong. Please try again.",
-        },
-      ]);
-    } finally {
-      setIsLoading(false);
+    if (!apiKey) {
+      throw new Error("Missing API Key (VITE_GEMINI_API_KEY)");
     }
-  };
+
+    const resp = await fetch(
+      `https://generativelanguage.googleapis.com/v1/models/gemini-1.5-flash:generateContent?key=${apiKey}`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          contents: [
+            {
+              parts: [
+                {
+                  text: trimmed,
+                },
+              ],
+            },
+          ],
+        }),
+      }
+    );
+
+    const data = await resp.json();
+
+    console.log("GEMINI RESPONSE:", data);
+
+    if (!resp.ok) {
+      throw new Error(data?.error?.message || "Gemini API failed");
+    }
+
+    const text =
+      data.candidates?.[0]?.content?.parts?.[0]?.text ||
+      "No response from AI";
+
+    setMessages((prev) => [
+      ...prev,
+      { role: "assistant", content: text },
+    ]);
+  } catch (error) {
+    console.error("Chat Error:", error);
+
+    setMessages((prev) => [
+      ...prev,
+      {
+        role: "assistant",
+        content: "⚠️ Error connecting to AI. Check console.",
+      },
+    ]);
+  } finally {
+    setIsLoading(false);
+  }
+};
 
   return (
     <Card className="h-[600px] flex flex-col">
