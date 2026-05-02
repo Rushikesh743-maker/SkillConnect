@@ -44,44 +44,47 @@ export const AIChat = () => {
     setIsLoading(true);
 
     try {
-      const apiKey = import.meta.env.VITE_OPENAI_API_KEY;
+      const apiKey = import.meta.env.VITE_GROQ_API_KEY;
 
       if (!apiKey) {
-        throw new Error("Missing OpenAI API Key (VITE_OPENAI_API_KEY)");
+        throw new Error("Missing Groq API Key (VITE_GROQ_API_KEY)");
       }
 
-      const res = await fetch("https://api.openai.com/v1/chat/completions", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${apiKey}`,
-        },
-        body: JSON.stringify({
-          model: "gpt-4o-mini",
-          messages: [
-            {
-              role: "system",
-              content:
-                "You are SkillBuddy, an AI career and learning assistant that gives clear, simple guidance to students.",
-            },
-            ...messages.map((m) => ({
-              role: m.role,
-              content: m.content,
-            })),
-            {
-              role: "user",
-              content: trimmed,
-            },
-          ],
-        }),
-      });
+      const res = await fetch(
+        "https://api.groq.com/openai/v1/chat/completions",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${apiKey}`,
+          },
+          body: JSON.stringify({
+            model: "llama-3.1-8b-instant",
+            messages: [
+              {
+                role: "system",
+                content:
+                  "You are SkillBuddy, an AI career and learning assistant that gives clear, simple guidance to students.",
+              },
+              ...messages.map((m) => ({
+                role: m.role,
+                content: m.content,
+              })),
+              {
+                role: "user",
+                content: trimmed,
+              },
+            ],
+          }),
+        }
+      );
 
       const data = await res.json();
 
-      console.log("OPENAI RESPONSE:", data);
+      console.log("GROQ RESPONSE:", data);
 
       if (!res.ok) {
-        throw new Error(data?.error?.message || "OpenAI API failed");
+        throw new Error(data?.error?.message || "Groq API failed");
       }
 
       const text =
@@ -98,7 +101,7 @@ export const AIChat = () => {
         ...prev,
         {
           role: "assistant",
-          content: "⚠️ Error connecting to OpenAI API.",
+          content: "⚠️ Error connecting to Groq API.",
         },
       ]);
     } finally {
