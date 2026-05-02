@@ -55,14 +55,34 @@ export const AIChat = () => {
       const allMessages = [...messages.filter(m => m.role !== "assistant" || messages.indexOf(m) !== 0), userMessage]
         .map(m => ({ role: m.role, content: m.content }));
 
-      const resp = await fetch(CHAT_URL, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
+      const resp = await fetch(
+  `https://generativelanguage.googleapis.com/v1/models/gemini-2.0-flash:generateContent?key=${import.meta.env.VITE_GEMINI_API_KEY}`,
+  {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      contents: [
+        {
+          role: "user",
+          parts: [{ text: trimmed }],
         },
-        body: JSON.stringify({ messages: allMessages, type: "chat", stream: true }),
-      });
+      ],
+    }),
+  }
+);
+
+const data = await resp.json();
+
+const text =
+  data.candidates?.[0]?.content?.parts?.[0]?.text ||
+  "No response";
+
+setMessages(prev => [
+  ...prev,
+  { role: "assistant", content: text },
+]);
 
       if (!resp.ok) {
         const err = await resp.json().catch(() => ({ error: "AI service error" }));
