@@ -4,7 +4,6 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { MessageCircle, Send, Bot, User, Loader2 } from "lucide-react";
-import { useToast } from "@/hooks/use-toast";
 import ReactMarkdown from "react-markdown";
 
 interface Message {
@@ -24,7 +23,6 @@ export const AIChat = () => {
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
-  const { toast } = useToast();
 
   const scrollToBottom = useCallback(() => {
     if (scrollRef.current) {
@@ -37,74 +35,76 @@ export const AIChat = () => {
   }, [messages, scrollToBottom]);
 
   const handleSend = async () => {
-  const trimmed = input.trim();
-  if (!trimmed || isLoading) return;
+    const trimmed = input.trim();
+    if (!trimmed || isLoading) return;
 
-  const userMessage = { role: "user", content: trimmed };
-  setMessages((prev) => [...prev, userMessage]);
-  setInput("");
-  setIsLoading(true);
+    const userMessage: Message = { role: "user", content: trimmed };
+    setMessages((prev) => [...prev, userMessage]);
+    setInput("");
+    setIsLoading(true);
 
-  try {
-    const apiKey = import.meta.env.VITE_GEMINI_API_KEY;
+    try {
+      const apiKey = import.meta.env.VITE_OPENAI_API_KEY;
 
-    console.log("API KEY CHECK:", apiKey);
+      if (!apiKey) {
+        throw new Error("Missing OpenAI API Key (VITE_OPENAI_API_KEY)");
+      }
 
-    if (!apiKey) {
-      throw new Error("Missing API Key (VITE_GEMINI_API_KEY)");
-    }
-
-   const resp = await fetch(
-  `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`,
-  {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      contents: [
-        {
-          parts: [
+      const res = await fetch("https://api.openai.com/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${apiKey}`,
+        },
+        body: JSON.stringify({
+          model: "gpt-4o-mini",
+          messages: [
             {
-              text: trimmed,
+              role: "system",
+              content:
+                "You are SkillBuddy, an AI career and learning assistant that gives clear, simple guidance to students.",
+            },
+            ...messages.map((m) => ({
+              role: m.role,
+              content: m.content,
+            })),
+            {
+              role: "user",
+              content: trimmed,
             },
           ],
+        }),
+      });
+
+      const data = await res.json();
+
+      console.log("OPENAI RESPONSE:", data);
+
+      if (!res.ok) {
+        throw new Error(data?.error?.message || "OpenAI API failed");
+      }
+
+      const text =
+        data?.choices?.[0]?.message?.content || "No response from AI";
+
+      setMessages((prev) => [
+        ...prev,
+        { role: "assistant", content: text },
+      ]);
+    } catch (error) {
+      console.error("Chat Error:", error);
+
+      setMessages((prev) => [
+        ...prev,
+        {
+          role: "assistant",
+          content: "⚠️ Error connecting to OpenAI API.",
         },
-      ],
-    }),
-  }
-);
-
-    const data = await resp.json();
-
-    console.log("GEMINI RESPONSE:", data);
-
-    if (!resp.ok) {
-      throw new Error(data?.error?.message || "Gemini API failed");
+      ]);
+    } finally {
+      setIsLoading(false);
     }
-
-    const text =
-      data.candidates?.[0]?.content?.parts?.[0]?.text ||
-      "No response from AI";
-
-    setMessages((prev) => [
-      ...prev,
-      { role: "assistant", content: text },
-    ]);
-  } catch (error) {
-    console.error("Chat Error:", error);
-
-    setMessages((prev) => [
-      ...prev,
-      {
-        role: "assistant",
-        content: "⚠️ Error connecting to AI. Check console.",
-      },
-    ]);
-  } finally {
-    setIsLoading(false);
-  }
-};
+  };
 
   return (
     <Card className="h-[600px] flex flex-col">
