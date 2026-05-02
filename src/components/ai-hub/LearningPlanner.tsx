@@ -5,11 +5,7 @@ import { Button } from "@/components/ui/button";
 import {
   Calendar,
   Download,
-  CheckCircle,
-  BookOpen,
-  Clock,
   Loader2,
-  Target,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
@@ -49,7 +45,6 @@ export const LearningPlanner = () => {
 
     try {
       const apiKey = import.meta.env.VITE_GROQ_API_KEY;
-
       if (!apiKey) throw new Error("Missing GROQ API Key");
 
       const prompt = `
@@ -73,35 +68,28 @@ Return ONLY valid JSON:
 
 Goal: ${goal}
 Time: ${hoursPerWeek} hours per week
-
-Make it practical, beginner friendly, and structured week by week.
 `;
 
-      const res = await fetch(
-        "https://api.groq.com/openai/v1/chat/completions",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${apiKey}`,
-          },
-          body: JSON.stringify({
-            model: "llama-3.1-70b-versatile",
-            messages: [
-              {
-                role: "system",
-                content:
-                  "You are a strict planner AI. Always return ONLY valid JSON.",
-              },
-              { role: "user", content: prompt },
-            ],
-            temperature: 0.3,
-          }),
-        }
-      );
+      const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${apiKey}`,
+        },
+        body: JSON.stringify({
+          model: "llama-3.3-70b-versatile",   // ✅ FIXED MODEL
+          messages: [
+            {
+              role: "system",
+              content: "Return ONLY valid JSON. No explanation."
+            },
+            { role: "user", content: prompt },
+          ],
+          temperature: 0.3,
+        }),
+      });
 
       const data = await res.json();
-
       console.log("GROQ RESPONSE:", data);
 
       if (!res.ok) {
@@ -120,6 +108,7 @@ Make it practical, beginner friendly, and structured week by week.
         title: "Plan Generated 🎓",
         description: `${parsed.totalWeeks}-week roadmap created`,
       });
+
     } catch (e) {
       console.error(e);
       toast({
@@ -183,15 +172,11 @@ ${plan.tips.map((t) => "• " + t).join("\n")}
         <Input
           value={hoursPerWeek}
           onChange={(e) => setHoursPerWeek(e.target.value)}
-          placeholder="Hours per week (e.g. 10)"
+          placeholder="Hours per week"
           disabled={isLoading}
         />
 
-        <Button
-          onClick={generatePlan}
-          className="w-full"
-          disabled={isLoading}
-        >
+        <Button onClick={generatePlan} className="w-full" disabled={isLoading}>
           {isLoading ? (
             <>
               <Loader2 className="h-4 w-4 mr-2 animate-spin" />
@@ -207,15 +192,9 @@ ${plan.tips.map((t) => "• " + t).join("\n")}
 
         {plan && (
           <div className="space-y-4">
-            <div className="flex justify-between">
-              <h3 className="font-bold">
-                {plan.totalWeeks}-Week Learning Plan
-              </h3>
-              <Button variant="outline" onClick={downloadPlan}>
-                <Download className="h-4 w-4 mr-2" />
-                Download
-              </Button>
-            </div>
+            <h3 className="font-bold">
+              {plan.totalWeeks}-Week Learning Plan
+            </h3>
 
             {plan.plan.map((w, i) => (
               <Card key={i} className="p-4">
@@ -233,6 +212,11 @@ ${plan.tips.map((t) => "• " + t).join("\n")}
                 </ul>
               </Card>
             ))}
+
+            <Button variant="outline" onClick={downloadPlan}>
+              <Download className="h-4 w-4 mr-2" />
+              Download
+            </Button>
           </div>
         )}
       </CardContent>
