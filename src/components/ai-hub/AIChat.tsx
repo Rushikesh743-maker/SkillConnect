@@ -54,26 +54,26 @@ export const AIChat = () => {
       throw new Error("Missing API Key (VITE_GEMINI_API_KEY)");
     }
 
-    const resp = await fetch(
+   const resp = await fetch(
   `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          contents: [
+  {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      contents: [
+        {
+          parts: [
             {
-              parts: [
-                {
-                  text: trimmed,
-                },
-              ],
+              text: trimmed,
             },
           ],
-        }),
-      }
-    );
+        },
+      ],
+    }),
+  }
+);
 
     const data = await resp.json();
 
