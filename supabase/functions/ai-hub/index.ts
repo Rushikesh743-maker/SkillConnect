@@ -98,9 +98,12 @@ Provide accurate, up-to-date market information. Be specific about salary ranges
 };
 
 serve(async (req) => {
-  if (req.method === "OPTIONS") {
-    return new Response(null, { headers: corsHeaders });
-  }
+ if (req.method === "OPTIONS") {
+  return new Response("ok", {
+    status: 200,
+    headers: corsHeaders,
+  });
+}
 
   try {
     const { messages, type = "chat", stream = true } = await req.json();
