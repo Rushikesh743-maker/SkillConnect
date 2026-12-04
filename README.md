@@ -1,73 +1,222 @@
-# Welcome to your Lovable project
+# SkillConnect — Discover Skills. Explore Careers. Build Your Future.
 
-## Project info
+SkillConnect is a student-focused career guidance and skill development platform designed to help students discover their interests, explore career opportunities, develop in-demand skills, and prepare for their professional journey.
 
-**URL**: https://lovable.dev/projects/1c34ac95-6811-40e3-8cd2-bea1a633c413
+From exploring career paths to building resumes and following structured learning roadmaps, SkillConnect brings essential career-development tools together in one platform.
 
-## How can I edit this code?
+## ✨ Key Features
 
-There are several ways of editing your application.
+### 🎯 Career Path Explorer
+- Explore career opportunities across **Science, Commerce, and Arts** streams.
+- Discover different career paths and their related information.
+- Explore colleges using state and city-based filters.
+- Make more informed decisions about future academic and career directions.
 
-**Use Lovable**
+### 💡 Skill Hub
+- Discover skills across multiple categories:
+  - Technical Skills
+  - Creative Skills
+  - Business Skills
+  - Soft Skills
+  - AI & Future Technologies
+- Explore skill descriptions and learning paths.
+- Identify areas for personal and professional development.
 
-Simply visit the [Lovable Project](https://lovable.dev/projects/1c34ac95-6811-40e3-8cd2-bea1a633c413) and start prompting.
+### 🤖 AI Learning Hub
+A collection of AI-assisted tools designed to support students throughout their learning journey.
 
-Changes made via Lovable will be committed automatically to this repo.
+- **SkillBuddy AI:** An assistant for learning and career-related questions.
+- **Concept Explainer:** Get help understanding difficult concepts.
+- **Resume Reviewer:** Receive AI-assisted feedback on resume content.
+- **Learning Planner:** Get support in organizing learning goals.
+- **Skill Comparison:** Explore differences between skills and understand their relevance.
 
-**Use your preferred IDE**
+*AI-assisted functionality depends on the availability and configuration of the required API services.*
 
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
+### 📄 Resume Builder
+- Create resumes using a structured form.
+- Track resume completeness with a rule-based strength indicator.
+- Generate and export resumes as PDF files.
+- Review resume content using the AI Resume Reviewer.
 
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
+### 🗺️ Learning Roadmaps
+- Follow curated learning paths.
+- Explore lessons through structured steps.
+- Track learning progress as you move through a roadmap.
+- Retain roadmap progress locally in the browser.
 
-Follow these steps:
+### 📊 Student Dashboard
+A centralized space for managing student learning activity.
 
-```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
+- Student profile information.
+- Saved resumes.
+- Skill test records.
+- Learning progress.
+- Saved learning videos.
 
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
+Supabase is used for supported student data and account-related functionality.
 
-# Step 3: Install the necessary dependencies.
-npm i
+---
 
-# Step 4: Start the development server with auto-reloading and an instant preview.
+## 🛠️ Technology Stack
+
+| Category | Technologies |
+|---|---|
+| Frontend | React 18, TypeScript |
+| Build Tool | Vite |
+| Styling | Tailwind CSS, shadcn/ui |
+| UI Components | Radix UI |
+| Data Fetching | TanStack React Query |
+| Backend Services | Supabase |
+| AI Integration | Groq API |
+| PDF Generation | jsPDF |
+| Icons | Lucide React |
+
+## 🏗️ Application Overview
+
+```text
+SkillConnect
+│
+├── Career Path Explorer
+│   ├── Science
+│   ├── Commerce
+│   ├── Arts
+│   └── College Discovery
+│
+├── Skill Hub
+│   ├── Technical Skills
+│   ├── Creative Skills
+│   ├── Business Skills
+│   ├── Soft Skills
+│   └── AI & Future Skills
+│
+├── AI Learning Hub
+│   ├── SkillBuddy AI
+│   ├── Concept Explainer
+│   ├── Resume Reviewer
+│   ├── Learning Planner
+│   └── Skill Comparison
+│
+├── Resume Builder
+│   ├── Resume Creation
+│   ├── Strength Indicator
+│   └── PDF Export
+│
+├── Learning Roadmaps
+│   └── Lesson Progress
+│
+└── Student Dashboard
+    ├── Profiles
+    ├── Resumes
+    ├── Skill Tests
+    ├── Learning Progress
+    └── Saved Videos
+```
+
+## 🚀 Getting Started
+
+### Prerequisites
+
+- Node.js
+- npm
+- A Supabase project
+- Required API configuration for AI-powered features
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/Rushikesh743-maker/SkillConnect.git
+```
+
+### 2. Navigate to the project
+
+```bash
+cd SkillConnect
+```
+
+### 3. Install dependencies
+
+```bash
+npm install
+```
+
+### 4. Configure environment variables
+
+Create a `.env` file in the project root and configure the environment variables required by your local setup.
+
+Example:
+
+```env
+VITE_SUPABASE_URL=your_supabase_project_url
+VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
+```
+
+Configure any additional AI service credentials according to the project's implementation. Never commit private API keys or service-role credentials. For production, route privileged API requests through a secure backend or Supabase Edge Function rather than exposing secrets in browser code.
+
+### 5. Start the development server
+
+```bash
 npm run dev
 ```
 
-**Edit a file directly in GitHub**
+Open the local URL displayed in your terminal to access SkillConnect.
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
+### 6. Create a production build
 
-**Use GitHub Codespaces**
+```bash
+npm run build
+```
 
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
+---
 
-## What technologies are used for this project?
+## 🔐 Data & Integration Notes
 
-This project is built with:
+- Supabase provides supported authentication and student-data functionality.
+- Learning roadmap progress is stored locally in the browser.
+- Resume strength is based on a rule-based completeness indicator.
+- AI-powered tools require their respective API integrations to be configured.
+- Career and skill information is based on curated platform content.
 
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
+## 🎯 Project Goals
 
-## How can I deploy this project?
+SkillConnect aims to make career exploration and skill development more accessible by bringing together:
 
-Simply open [Lovable](https://lovable.dev/projects/1c34ac95-6811-40e3-8cd2-bea1a633c413) and click on Share -> Publish.
+- Career discovery and academic guidance.
+- Structured skill exploration.
+- AI-assisted learning tools.
+- Resume creation and improvement.
+- Guided learning roadmaps.
+- A centralized student dashboard.
 
-## Can I connect a custom domain to my Lovable project?
+The goal is to help students move from **discovering their interests to actively building their skills and career profiles.**
 
-Yes, you can!
+## 🔮 Future Scope
 
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
+Potential directions for further development include:
 
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/features/custom-domain#custom-domain)
+- Personalized career recommendations.
+- More comprehensive skill assessments.
+- Expanded learning resources and roadmaps.
+- Improved AI-assisted career guidance.
+- Stronger integration between student progress and career planning.
+- Cloud synchronization of learning progress.
+
+## 👨‍💻 Author
+
+**Rushikesh Ashruba Narke**
+
+- GitHub: [Rushikesh743-maker](https://github.com/Rushikesh743-maker)
+- LinkedIn: [Rushikesh Narke](https://linkedin.com/in/rushikesh-narke-2404bb32a/)
+
+## 📌 Project Links
+
+- **Repository:** [SkillConnect on GitHub](https://github.com/Rushikesh743-maker/SkillConnect)
+- **Live Application:** [skillconnect-gules.vercel.app](https://skillconnect-gules.vercel.app/)
+
+---
+
+<p align="center">
+  <strong>Discover your strengths. Develop your skills. Shape your future.</strong>
+  <br/>
+  Built with ❤️ for learners and future professionals.
+</p>
